@@ -77,6 +77,47 @@ setInterval(() => {
 }, 60000);
 
 // ==================== AUTH ====================
+app.post('/api/auth/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) return res.status(400).json({ error: 'يرجى إدخال اسم المستخدم وكلمة المرور' });
+
+  const uname = username.trim().toLowerCase();
+  if (uname === 'admin') {
+    const admin = db.prepare("SELECT * FROM users WHERE role = 'super_admin' AND is_active = 1").get();
+    if (!admin || !admin.access_code_hash || !bcrypt.compareSync(password, admin.access_code_hash)) {
+      return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+    }
+    const token = jwt.sign({ id: admin.id, role: admin.role }, JWT_SECRET, { expiresIn: '7d' });
+    logAudit(admin.id, admin.full_name, 'تسجيل دخول', 'دخول المدير العام إلى المنصة');
+    return res.json({
+      token,
+      user: { id: admin.id, role: admin.role, full_name: admin.full_name, permissions: JSON.parse(admin.permissions || '{}') }
+    });
+  }
+
+  const user = db.prepare(`
+    SELECT u.*, g.name as group_name, g.color as group_color
+    FROM users u LEFT JOIN groups g ON u.group_id = g.id
+    WHERE u.username = ? AND u.is_active = 1
+  `).get(username.trim());
+
+  if (!user || !user.password_hash || !bcrypt.compareSync(password, user.password_hash)) {
+    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+  }
+
+  const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+  logAudit(user.id, user.full_name, 'تسجيل دخول', `دخول ${user.full_name} إلى المنصة`);
+  res.json({
+    token,
+    user: {
+      id: user.id, role: user.role, full_name: user.full_name, username: user.username, email: user.email,
+      group_id: user.group_id, group_name: user.group_name, group_color: user.group_color, group_role: user.group_role,
+      individual_points: user.individual_points, task_points: user.task_points,
+      attendance_points: user.attendance_points, activity_points: user.activity_points
+    }
+  });
+});
+
 app.post('/api/auth/supervisor-login', (req, res) => {
   const { accessCode } = req.body;
   if (!accessCode) return res.status(400).json({ error: 'يرجى إدخال رمز الدخول' });

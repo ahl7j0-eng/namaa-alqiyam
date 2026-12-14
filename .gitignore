@@ -5,3 +5,5 @@ dist/
 server/namaa_al_qiyam.db*
 server/uploads/*
 !server/uploads/.gitkeep
+
+.vercel
