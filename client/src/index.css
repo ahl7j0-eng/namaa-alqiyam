@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: '8th';
+  src: local('8th'), local('Thmanyah'), local('Thmanyah sans'), local('IBM Plex Sans Arabic');
+  font-display: swap;
+}
+
+@layer base {
+  *, *::before, *::after,
+  html, body, h1, h2, h3, h4, h5, h6,
+  p, span, a, button, input, select, textarea,
+  table, thead, tbody, tr, th, td, label, div {
+    font-family: '8th', 'IBM Plex Sans Arabic', sans-serif !important;
+  }
+}
+
+:root {
+  --namaa-green: #0f766e;
+  --namaa-green-dark: #115e59;
+  --namaa-green-soft: #ecfdf5;
+  --namaa-gold: #c6923a;
+  --namaa-gold-soft: #fef9ee;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 118, 110, 0.12);
+}
+
+.fade-in {
+  animation: fadeIn 0.28s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f3;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0f766e;
+}
+
