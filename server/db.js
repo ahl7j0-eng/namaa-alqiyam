@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = path.join(__dirname, 'namaa_al_qiyam.db');
+const dbPath = process.env.VERCEL ? '/tmp/namaa_al_qiyam.db' : path.join(__dirname, 'namaa_al_qiyam.db');
 
 const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA foreign_keys = ON;');
