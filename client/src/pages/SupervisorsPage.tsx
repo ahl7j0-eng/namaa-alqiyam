@@ -94,15 +94,20 @@ export const SupervisorsPage: React.FC = () => {
                 <div>
                   <h3 className="font-bold text-slate-800">{s.full_name}</h3>
                   {(s.username || s.access_code_plain) && (
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      <span className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700 dir-ltr">
-                        {s.username} / {s.access_code_plain}
-                      </span>
+                    <div className="space-y-1.5 mt-2">
+                      <div className="text-xs bg-slate-100 px-2.5 py-1 rounded-lg text-slate-700 flex items-center justify-between gap-2">
+                        <span className="text-slate-500">اسم المستخدم:</span>
+                        <span className="font-mono font-bold dir-ltr">{s.username}</span>
+                      </div>
+                      <div className="text-xs bg-slate-100 px-2.5 py-1 rounded-lg text-slate-700 flex items-center justify-between gap-2">
+                        <span className="text-slate-500">كلمة المرور:</span>
+                        <span className="font-mono font-bold dir-ltr">{s.access_code_plain}</span>
+                      </div>
                       <button
                         onClick={() => navigator.clipboard.writeText(`اسم المستخدم: ${s.username}\nكلمة المرور: ${s.access_code_plain}`)}
-                        className="text-[11px] text-emerald-700 hover:underline font-bold flex items-center gap-0.5 cursor-pointer"
+                        className="w-full py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Copy className="w-3 h-3" /> نسخ
+                        <Copy className="w-3 h-3" /> نسخ اسم المستخدم وكلمة المرور
                       </button>
                     </div>
                   )}
