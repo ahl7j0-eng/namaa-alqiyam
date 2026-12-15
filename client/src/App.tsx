@@ -4,7 +4,7 @@ import {
   CalendarCheck, Trophy, BookOpen, Medal, MessageCircle,
   ClipboardList, UserCog, LogOut, Menu, X, Sparkles, Palette
 } from 'lucide-react';
-import { api, clearToken, getToken } from './api';
+import { api, clearToken, getToken, setToken } from './api';
 import { User } from './types';
 import { LoginPage } from './components/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -26,6 +26,21 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const loadMe = async () => {
+    const params = new URLSearchParams(window.location.search);
+    const qrUser = params.get('qr');
+    if (qrUser) {
+      try {
+        const res = await api<{ token: string; user: User }>('/auth/qr-login', {
+          method: 'POST',
+          body: JSON.stringify({ username: qrUser })
+        });
+        setToken(res.token);
+        setUser(res.user);
+        window.history.replaceState({}, '', window.location.pathname);
+        setLoading(false);
+        return;
+      } catch { /* fall through */ }
+    }
     if (!getToken()) {
       setLoading(false);
       return;

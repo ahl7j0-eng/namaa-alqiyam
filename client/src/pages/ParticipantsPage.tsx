@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Plus, Edit2, Trash2, Award, History, X } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Award, History, X, QrCode } from 'lucide-react';
 import { api } from '../api';
 import { Group, User } from '../types';
 
@@ -16,6 +16,7 @@ export const ParticipantsPage: React.FC<{ user: User }> = ({ user }) => {
   const [pointsForm, setPointsForm] = useState({ delta: 10, pointCategory: 'activity', reason: '' });
 
   const [historyModal, setHistoryModal] = useState<{ user: User; data: any } | null>(null);
+  const [qrModal, setQrModal] = useState<User | null>(null);
 
   const load = async () => {
     const params = new URLSearchParams();
@@ -167,6 +168,9 @@ export const ParticipantsPage: React.FC<{ user: User }> = ({ user }) => {
                   <td className="py-3 px-4 font-bold text-emerald-700">{p.individual_points ?? 0}</td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5">
+                      <button onClick={() => setQrModal(p)} title="باركود الدخول المباشر" className="p-1.5 rounded-lg text-[#0f766e] hover:bg-emerald-50 cursor-pointer">
+                        <QrCode className="w-4 h-4" />
+                      </button>
                       <button onClick={() => openHistory(p)} title="السجل" className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
                         <History className="w-4 h-4" />
                       </button>
@@ -263,6 +267,33 @@ export const ParticipantsPage: React.FC<{ user: User }> = ({ user }) => {
               </div>
               <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0f766e] text-white font-bold text-sm cursor-pointer">اعتماد التعديل</button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* QR Modal */}
+      {qrModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl text-center space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">باركود الدخول: {qrModal.full_name}</h3>
+              <button onClick={() => setQrModal(null)} className="text-slate-400 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`${window.location.origin}/?qr=${qrModal.username}`)}`}
+              alt="QR Code"
+              className="mx-auto rounded-xl border border-slate-200 p-2"
+            />
+            <p className="text-xs text-slate-500">امسح الباركود للدخول المباشر إلى حساب المشارك ({qrModal.username})</p>
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/?qr=${qrModal.username}`);
+                alert('تم نسخ رابط الدخول المباشر!');
+              }}
+              className="w-full py-2.5 rounded-xl bg-[#0f766e] text-white font-bold text-sm cursor-pointer"
+            >
+              نسخ رابط الدخول المباشر
+            </button>
           </div>
         </div>
       )}

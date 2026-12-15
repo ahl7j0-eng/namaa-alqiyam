@@ -126,6 +126,28 @@ app.post('/api/auth/login', async (req, res) => {
   });
 });
 
+app.post('/api/auth/qr-login', async (req, res) => {
+  const { username } = req.body;
+  if (!username) return res.status(400).json({ error: 'رمز الباركود غير صالح' });
+  const user = await q.get(`
+    SELECT u.*, g.name as group_name, g.color as group_color
+    FROM users u LEFT JOIN groups g ON u.group_id = g.id
+    WHERE u.username = ? AND u.role = 'participant' AND u.is_active = 1
+  `, username.trim());
+  if (!user) return res.status(401).json({ error: 'الحساب غير موجود أو معطل' });
+  const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+  await q.audit(user.id, user.full_name, 'دخول بالباركود', 'دخول المشارك عبر رمز QR');
+  res.json({
+    token,
+    user: {
+      id: user.id, role: user.role, full_name: user.full_name, username: user.username, email: user.email,
+      group_id: user.group_id, group_name: user.group_name, group_color: user.group_color, group_role: user.group_role,
+      individual_points: user.individual_points, task_points: user.task_points,
+      attendance_points: user.attendance_points, activity_points: user.activity_points
+    }
+  });
+});
+
 app.post('/api/auth/supervisor-login', async (req, res) => {
   const { accessCode } = req.body;
   if (!accessCode) return res.status(400).json({ error: 'يرجى إدخال رمز الدخول' });
@@ -361,23 +383,22 @@ app.get('/api/supervisors', authenticate, requireRole('super_admin'), async (req
 });
 
 app.post('/api/supervisors', authenticate, requireRole('super_admin'), async (req, res) => {
-  const { full_name, permissions } = req.body;
-  if (!full_name) {
-    return res.status(400).json({ error: 'الاسم الكامل للمشرف مطلوب' });
+  const { full_name, username, password, permissions } = req.body;
+  if (!full_name || !username || !password) {
+    return res.status(400).json({ error: 'الاسم الكامل واسم المستخدم وكلمة المرور مطلوبة' });
   }
-  const genUser = `sup${Math.floor(100 + Math.random() * 900)}`;
-  const letters = 'abcdefghjkmnpqrstuvwxyz';
-  const genPass = letters[Math.floor(Math.random() * letters.length)] + letters[Math.floor(Math.random() * letters.length)] + Math.floor(1000 + Math.random() * 9000);
+  const exists = await q.get('SELECT id FROM users WHERE username = ?', username.trim());
+  if (exists) return res.status(400).json({ error: 'اسم المستخدم مستخدم بالفعل' });
 
-  const passHash = bcrypt.hashSync(genPass, 10);
-  const codeHash = bcrypt.hashSync(genPass, 10);
+  const passHash = bcrypt.hashSync(password, 10);
+  const codeHash = bcrypt.hashSync(password, 10);
   const info = await q.run(`
     INSERT INTO users (role, full_name, username, password_hash, access_code_hash, access_code_plain, permissions, is_active)
     VALUES ('supervisor', ?, ?, ?, ?, ?, ?, 1)
-  `, full_name.trim(), genUser, passHash, codeHash, genPass, JSON.stringify(permissions || {}));
+  `, full_name.trim(), username.trim(), passHash, codeHash, password, JSON.stringify(permissions || {}));
 
   await q.audit(req.user.id, req.user.full_name, 'إنشاء مشرف', `تمت إضافة المشرف: ${full_name.trim()}`);
-  res.status(201).json({ id: info.lastInsertRowid, username: genUser, password: genPass, accessCode: genPass, message: 'تم إنشاء حساب المشرف بنجاح' });
+  res.status(201).json({ id: info.lastInsertRowid, username: username.trim(), password, accessCode: password, message: 'تم إنشاء حساب المشرف بنجاح' });
 });
 
 app.delete('/api/supervisors/:id', authenticate, requireRole('super_admin'), async (req, res) => {
