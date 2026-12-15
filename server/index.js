@@ -346,22 +346,27 @@ app.get('/api/participants/:id/history', authenticate, (req, res) => {
 // ==================== SUPERVISORS ====================
 app.get('/api/supervisors', authenticate, requireRole('super_admin'), (req, res) => {
   const rows = db.prepare(`
-    SELECT id, full_name, access_code_plain, is_active, permissions, created_at
+    SELECT id, full_name, username, access_code_plain, is_active, permissions, created_at
     FROM users WHERE role = 'supervisor' ORDER BY created_at DESC
   `).all().map(r => ({ ...r, permissions: JSON.parse(r.permissions || '{}') }));
   res.json(rows);
 });
 
 app.post('/api/supervisors', authenticate, requireRole('super_admin'), (req, res) => {
-  const { full_name, permissions } = req.body;
-  if (!full_name) return res.status(400).json({ error: 'الاسم الكامل للمشرف مطلوب' });
+  const { full_name, username, password, permissions } = req.body;
+  if (!full_name || !username || !password) {
+    return res.status(400).json({ error: 'الاسم الكامل واسم المستخدم وكلمة المرور مطلوبة' });
+  }
+  const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username.trim());
+  if (exists) return res.status(400).json({ error: 'اسم المستخدم مستخدم بالفعل' });
 
+  const passHash = bcrypt.hashSync(password, 10);
   const rawCode = String(Math.floor(10000000 + Math.random() * 90000000));
-  const hash = bcrypt.hashSync(rawCode, 10);
+  const codeHash = bcrypt.hashSync(rawCode, 10);
   const info = db.prepare(`
-    INSERT INTO users (role, full_name, access_code_hash, access_code_plain, permissions, is_active)
-    VALUES ('supervisor', ?, ?, ?, ?, 1)
-  `).run(full_name.trim(), hash, rawCode, JSON.stringify(permissions || {}));
+    INSERT INTO users (role, full_name, username, password_hash, access_code_hash, access_code_plain, permissions, is_active)
+    VALUES ('supervisor', ?, ?, ?, ?, ?, ?, 1)
+  `).run(full_name.trim(), username.trim(), passHash, codeHash, rawCode, JSON.stringify(permissions || {}));
 
   logAudit(req.user.id, req.user.full_name, 'إنشاء مشرف', `تمت إضافة المشرف: ${full_name.trim()}`);
   res.status(201).json({ id: info.lastInsertRowid, accessCode: rawCode, message: 'تم إنشاء حساب المشرف بنجاح' });

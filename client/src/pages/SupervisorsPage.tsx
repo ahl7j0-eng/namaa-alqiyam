@@ -6,6 +6,8 @@ export const SupervisorsPage: React.FC = () => {
   const [supervisors, setSupervisors] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -17,10 +19,12 @@ export const SupervisorsPage: React.FC = () => {
     try {
       const res = await api<{ accessCode: string }>('/supervisors', {
         method: 'POST',
-        body: JSON.stringify({ full_name: fullName, permissions: { tasks: true, trips: true, attendance: true, points: true } })
+        body: JSON.stringify({ full_name: fullName, username, password, permissions: { tasks: true, trips: true, attendance: true, points: true } })
       });
       setGeneratedCode(res.accessCode);
       setFullName('');
+      setUsername('');
+      setPassword('');
       setShowModal(false);
       load();
     } catch (err: any) {
@@ -145,7 +149,14 @@ export const SupervisorsPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-600 mb-1">الاسم الكامل للمشرف</label>
                 <input required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="مثال: الأستاذ عبدالله" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
               </div>
-              <p className="text-xs text-slate-500">سيتم إنشاء رمز دخول فريد تلقائياً وإضافته لقائمة المحادثات.</p>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">اسم المستخدم</label>
+                <input required value={username} onChange={e => setUsername(e.target.value)} placeholder="مثال: abdullah" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">كلمة المرور</label>
+                <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
               <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0f766e] text-white font-bold text-sm cursor-pointer">إنشاء الحساب</button>
             </form>
           </div>
