@@ -74,15 +74,17 @@ function requireRole(...roles) {
   };
 }
 
-// Scheduled publisher (runs every 60s)
-setInterval(async () => {
-  try {
-    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
-    await q.run("UPDATE trips SET status = 'منشورة' WHERE status = 'مجدولة' AND publish_at <= ?", now);
-  } catch (e) {
-    console.error('Scheduler error:', e);
-  }
-}, 60000);
+// Scheduled publisher (runs every 60s locally)
+if (!process.env.VERCEL) {
+  setInterval(async () => {
+    try {
+      const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      await q.run("UPDATE trips SET status = 'منشورة' WHERE status = 'مجدولة' AND publish_at <= ?", now);
+    } catch (e) {
+      console.error('Scheduler error:', e);
+    }
+  }, 60000);
+}
 
 // ==================== AUTH ====================
 app.post('/api/auth/login', async (req, res) => {
