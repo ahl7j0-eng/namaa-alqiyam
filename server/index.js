@@ -353,23 +353,31 @@ app.get('/api/supervisors', authenticate, requireRole('super_admin'), (req, res)
 });
 
 app.post('/api/supervisors', authenticate, requireRole('super_admin'), (req, res) => {
-  const { full_name, username, password, permissions } = req.body;
-  if (!full_name || !username || !password) {
-    return res.status(400).json({ error: 'الاسم الكامل واسم المستخدم وكلمة المرور مطلوبة' });
+  const { full_name, permissions } = req.body;
+  if (!full_name) {
+    return res.status(400).json({ error: 'الاسم الكامل للمشرف مطلوب' });
   }
-  const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username.trim());
-  if (exists) return res.status(400).json({ error: 'اسم المستخدم مستخدم بالفعل' });
+  const genUser = `sup${Math.floor(100 + Math.random() * 900)}`;
+  const letters = 'abcdefghjkmnpqrstuvwxyz';
+  const genPass = letters[Math.floor(Math.random() * letters.length)] + letters[Math.floor(Math.random() * letters.length)] + Math.floor(1000 + Math.random() * 9000);
 
-  const passHash = bcrypt.hashSync(password, 10);
-  const rawCode = String(Math.floor(10000000 + Math.random() * 90000000));
-  const codeHash = bcrypt.hashSync(rawCode, 10);
+  const passHash = bcrypt.hashSync(genPass, 10);
+  const codeHash = bcrypt.hashSync(genPass, 10);
   const info = db.prepare(`
     INSERT INTO users (role, full_name, username, password_hash, access_code_hash, access_code_plain, permissions, is_active)
     VALUES ('supervisor', ?, ?, ?, ?, ?, ?, 1)
-  `).run(full_name.trim(), username.trim(), passHash, codeHash, rawCode, JSON.stringify(permissions || {}));
+  `).run(full_name.trim(), genUser, passHash, codeHash, genPass, JSON.stringify(permissions || {}));
 
   logAudit(req.user.id, req.user.full_name, 'إنشاء مشرف', `تمت إضافة المشرف: ${full_name.trim()}`);
-  res.status(201).json({ id: info.lastInsertRowid, accessCode: rawCode, message: 'تم إنشاء حساب المشرف بنجاح' });
+  res.status(201).json({ id: info.lastInsertRowid, username: genUser, password: genPass, accessCode: genPass, message: 'تم إنشاء حساب المشرف بنجاح' });
+});
+
+app.delete('/api/supervisors/:id', authenticate, requireRole('super_admin'), (req, res) => {
+  const sup = db.prepare("SELECT full_name FROM users WHERE id = ? AND role = 'supervisor'").get(req.params.id);
+  if (!sup) return res.status(404).json({ error: 'المشرف غير موجود' });
+  db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
+  logAudit(req.user.id, req.user.full_name, 'حذف مشرف', `تم حذف المشرف: ${sup.full_name}`);
+  res.json({ message: 'تم حذف المشرف بنجاح' });
 });
 
 app.put('/api/supervisors/:id', authenticate, requireRole('super_admin'), (req, res) => {
