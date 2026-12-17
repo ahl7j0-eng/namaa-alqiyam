@@ -675,7 +675,7 @@ app.get('/api/trips', authenticate, async (req, res) => {
     sql += " WHERE tr.status IN ('منشورة', 'التسجيل مفتوح', 'التسجيل مغلق', 'مكتملة')";
   }
   sql += ' ORDER BY tr.created_at DESC';
-  const trips = db.prepare(sql).all();
+  const trips = await q.all();
 
   if (req.user.role === 'participant') {
     const myRegs = await q.all('SELECT * FROM trip_registrations WHERE participant_id = ?', req.user.id);
@@ -819,7 +819,7 @@ app.get('/api/attendance/sessions/:id/records', authenticate, async (req, res) =
     params.push(req.user.id);
   }
   sql += ' ORDER BY u.full_name ASC';
-  res.json(db.prepare(sql).all(...params));
+  res.json(await q.all());
 });
 
 app.post('/api/attendance/sessions/:id/pre-status', authenticate, requireRole('participant'), async (req, res) => {
