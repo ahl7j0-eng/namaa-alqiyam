@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Plus, Edit2, Trash2, Award, History, X, QrCode } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Award, History, X, QrCode, Copy } from 'lucide-react';
 import { api } from '../api';
 import { Group, User } from '../types';
 
@@ -155,7 +155,12 @@ export const ParticipantsPage: React.FC<{ user: User }> = ({ user }) => {
                 <tr key={p.id} className="hover:bg-emerald-50/30 transition-colors">
                   <td className="py-3 px-4 text-slate-400">{idx + 1}</td>
                   <td className="py-3 px-4 font-bold text-slate-800">{p.full_name}</td>
-                  <td className="py-3 px-4 text-slate-500">{p.username}</td>
+                  <td className="py-3 px-4 text-slate-500">
+                    <div>{p.username}</div>
+                    {(p as any).access_code_plain && (
+                      <div className="text-[11px] font-mono text-emerald-700">{(p as any).access_code_plain}</div>
+                    )}
+                  </td>
                   <td className="py-3 px-4">
                     {p.group_name ? (
                       <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-bold text-white" style={{ backgroundColor: p.group_color || '#0f766e' }}>
@@ -168,6 +173,16 @@ export const ParticipantsPage: React.FC<{ user: User }> = ({ user }) => {
                   <td className="py-3 px-4 font-bold text-emerald-700">{p.individual_points ?? 0}</td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(`اسم المستخدم: ${p.username}\nكلمة المرور: ${(p as any).access_code_plain || ''}`);
+                          alert('تم نسخ بيانات الدخول!');
+                        }}
+                        title="نسخ اسم المستخدم وكلمة المرور"
+                        className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
                       <button onClick={() => setQrModal(p)} title="باركود الدخول المباشر" className="p-1.5 rounded-lg text-[#0f766e] hover:bg-emerald-50 cursor-pointer">
                         <QrCode className="w-4 h-4" />
                       </button>

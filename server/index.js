@@ -283,7 +283,7 @@ app.get('/api/stats', authenticate, async (req, res) => {
 app.get('/api/participants', authenticate, async (req, res) => {
   const { search, groupId } = req.query;
   let sql = `
-    SELECT u.id, u.full_name, u.username, u.email, u.group_id, u.group_role, u.is_active,
+    SELECT u.id, u.full_name, u.username, u.access_code_plain, u.email, u.group_id, u.group_role, u.is_active,
            u.individual_points, u.task_points, u.attendance_points, u.activity_points, u.created_at,
            g.name as group_name, g.color as group_color
     FROM users u LEFT JOIN groups g ON u.group_id = g.id
@@ -314,9 +314,9 @@ app.post('/api/participants', authenticate, requireRole('super_admin', 'supervis
 
   const hash = bcrypt.hashSync(password, 10);
   const info = await q.run(`
-    INSERT INTO users (role, full_name, username, password_hash, email, group_id, group_role, is_active)
-    VALUES ('participant', ?, ?, ?, ?, ?, 'member', 1)
-  `, full_name.trim(), username.trim(), hash, email?.trim() || null, group_id || null);
+    INSERT INTO users (role, full_name, username, password_hash, access_code_plain, email, group_id, group_role, is_active)
+    VALUES ('participant', ?, ?, ?, ?, ?, ?, 'member', 1)
+  `, full_name.trim(), username.trim(), hash, password, email?.trim() || null, group_id || null);
 
   await q.audit(req.user.id, req.user.full_name, 'إضافة مشارك', `تمت إضافة المشارك: ${full_name.trim()}`);
   res.status(201).json({ id: info.lastInsertRowid, message: 'تمت إضافة المشارك بنجاح' });
