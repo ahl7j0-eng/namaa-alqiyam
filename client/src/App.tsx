@@ -76,7 +76,6 @@ export function App() {
     { id: 'groups', label: 'المجموعات', icon: Layers, show: true },
     { id: 'tasks', label: 'المهام والتحديات', icon: CheckSquare, show: true },
     { id: 'attendance', label: 'الحضور والغياب', icon: CalendarCheck, show: true },
-    { id: 'trips', label: 'الرحلات والفعاليات', icon: Compass, show: true },
     { id: 'league', label: 'الدوري', icon: Trophy, show: true },
     { id: 'cultural', label: 'المنافسات الثقافية', icon: BookOpen, show: true },
     { id: 'social', label: 'القيمي', icon: Sparkles, show: true },
@@ -181,7 +180,6 @@ export function App() {
           {activeTab === 'groups' && <GroupsPage user={user} />}
           {activeTab === 'tasks' && <TasksPage user={user} />}
           {activeTab === 'attendance' && <AttendancePage user={user} />}
-          {activeTab === 'trips' && <TripsPage user={user} />}
           {activeTab === 'league' && <LeaguePage user={user} />}
           {activeTab === 'cultural' && <CulturalPage user={user} />}
           {activeTab === 'leaderboard' && <LeaderboardPage />}
