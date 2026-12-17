@@ -301,7 +301,7 @@ app.get('/api/participants', authenticate, async (req, res) => {
     params.push(Number(groupId));
   }
   sql += ' ORDER BY u.individual_points DESC, u.full_name ASC';
-  res.json(db.prepare(sql).all(...params));
+  res.json(await q.all(sql, ...params));
 });
 
 app.post('/api/participants', authenticate, requireRole('super_admin', 'supervisor'), async (req, res) => {
